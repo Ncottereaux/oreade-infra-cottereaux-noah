@@ -1,0 +1,42 @@
+- name: Depot Zabbix 7.0
+  ansible.builtin.apt:
+    deb: https://repo.zabbix.com/zabbix/7.0/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_7.0+ubuntu24.04_all.deb
+
+- name: Installer l'agent
+  ansible.builtin.apt:
+    name: zabbix-agent2
+    state: present
+    update_cache: true
+
+- name: Configurer l'agent
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_agent2.conf
+    regexp: "^{{ item.cle }}="
+    line: "{{ item.cle }}={{ item.val }}"
+  loop:
+    - { cle: Server, val: 192.168.56.112 }
+    - { cle: ServerActive, val: 192.168.56.112 }
+    - { cle: Hostname, val: "{{ inventory_hostname }}" }
+  notify: Redemarrer agent
+
+- name: Droit sudo limite a crm_mon
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/zabbix-cluster
+    content: "zabbix ALL=(root) NOPASSWD: /usr/sbin/crm_mon --output-as=xml\n"
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Sondes du cluster
+  ansible.builtin.copy:
+    dest: /etc/zabbix/zabbix_agent2.d/oreade-cluster.conf
+    content: |
+      UserParameter=cluster.nodes.online,sudo /usr/sbin/crm_mon --output-as=xml | grep -c '<node .*online="true"' || true
+      UserParameter=cluster.vip.local,ip -4 -o addr show | grep -c ' 192.168.56.100/' || true
+    mode: "0644"
+  notify: Redemarrer agent
+
+- name: Agent actif au demarrage
+  ansible.builtin.service:
+    name: zabbix-agent2
+    state: started
+    enabled: true
