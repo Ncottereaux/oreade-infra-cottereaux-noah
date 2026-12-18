@@ -1,0 +1,9 @@
+$ git log --oneline
+d3d1d72 Role monitoring : agents Zabbix et sondes cluster
+6af66e1 Merge branch 'main' of https://github.com/Ncottereaux/TP1-redondance
+8c0d267 OreadeTrack 1.1 - rolling update
+e8115b7 Role web Oreade - etat de reference v1.0
+2da1c5a Delete TP2-cluster-ha-pacemaker-corosync.pdf
+11a739c Add files via upload
+909f700 Add files via upload
+a7f59ce Add files via upload
